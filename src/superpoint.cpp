@@ -18,9 +18,6 @@
 
 namespace {
 
-// Images whose longer side is larger than this are shrunk to it (divisible by 8)
-const int kInputSize = 1024;
-
 class LPtr {
  public:
   LPtr(void* p, void (*del)(void*)) : p_(p), del_(del) {}
@@ -379,7 +376,7 @@ class NoGradGuard {
 // ---------------------------------------------------------------------------
 
 // nms_radius and remove_borders are defined in superpoint.pt when it is
-// scripted; they cannot be changed from here. max_pixels, detection_threshold
+// scripted; they cannot be changed from here. input_size, detection_threshold
 // and max_num_keypoints are applied below
 void detectSuperPoint(const cv::Mat& image,
                       const std::string& model_path,
@@ -391,10 +388,14 @@ void detectSuperPoint(const cv::Mat& image,
   keypoints.clear();
   descriptors.release();
 
-  const double n_pixels = static_cast<double>(image.rows) * image.cols;
+  //input_size must be a multiple of SuperPoint's stride (8)
+  if (params.input_size < 8 || params.input_size % 8 != 0) {
+    throw std::runtime_error("SuperPoint input_size must be a positive multiple of 8 (its stride), got " +
+                             std::to_string(params.input_size) + ".");
+  }
 
   double scale_x = 1.0, scale_y = 1.0;
-  cv::Mat input = to_superpoint_input(image, kInputSize, scale_x, scale_y);  // must outlive the tensor below
+  cv::Mat input = to_superpoint_input(image, params.input_size, scale_x, scale_y);  // must outlive the tensor below
   void* module = get_module(model_path, device);
 
   NoGradGuard no_grad;

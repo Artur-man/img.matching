@@ -242,6 +242,12 @@ Rcpp::List registerimages_cpp(Rcpp::NumericVector image1,
     SuperPointParameters sp_params;
     sp_params.max_num_keypoints   = static_cast<int>(getNumber(parameters, "max_keypoints", sp_params.max_num_keypoints));
     sp_params.detection_threshold = static_cast<float>(getNumber(parameters, "detection_threshold", sp_params.detection_threshold));
+    sp_params.input_size          = static_cast<int>(getNumber(parameters, "input_size", sp_params.input_size));
+
+    // input_size only applies to SuperPoint: warn and ignore it for the other methods
+    if (detection != "SuperPoint" && parameters.containsElementNamed("input_size")) {
+      Rcpp::warning("detection = '" + detection + "' has no input_size parameter; it is ignored.");
+    }
 
     RomaParameters roma_params;
     roma_params.num_matches         = static_cast<int>(getNumber(parameters, "num_matches", roma_params.num_matches));

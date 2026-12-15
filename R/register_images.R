@@ -15,6 +15,9 @@
 #'   the coarse-aligned `moving` image to `fixed` with Elastix (multi-resolution,
 #'   mutual information). Needs the 'SimpleITK' package, see Details.
 #' @param max_keypoints the number of keypoints for SIFT
+#' @param input_size SuperPoint only: images whose longer side is larger than
+#'   this are shrunk to it before detection (default 2048). Ignored, with a
+#'   warning, for the other detectors.
 #' @param model_path the path to the scripted model, if not provided, the default model will be used.
 #' @param device device
 #' @param verbose verbose
@@ -38,6 +41,7 @@ register_images <- function(moving, fixed,
                             transformation = c("affine", "homography"),
                             fine_alignment = c("none", "b-spline"),
                             max_keypoints = 20000,
+                            input_size = 2048,
                             model_path = NULL,
                             device = "cpu",
                             verbose = FALSE){
@@ -46,6 +50,12 @@ register_images <- function(moving, fixed,
   detector <- match.arg(detector)
   transformation <- match.arg(transformation)
   fine_alignment <- match.arg(fine_alignment)
+
+  # input_size only applies to SuperPoint
+  if (detector != "superpoint" && !missing(input_size)) {
+    warning("detector = \"", detector, "\" has no input_size parameter; it is ignored.",
+            call. = FALSE)
+  }
 
   # check coarse-to-fine transformations
   if (fine_alignment == "b-spline") {
@@ -91,7 +101,8 @@ register_images <- function(moving, fixed,
       image2 = imgf,
       parameters = list(detection  = "SuperPoint",
                         model_path = model_path,
-                        device = device))
+                        device = device,
+                        input_size = input_size))
     show_result("SuperPoint", res)
   } else if(detector == "roma"){
     if(is.null(model_path)){
