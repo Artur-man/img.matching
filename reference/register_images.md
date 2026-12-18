@@ -16,6 +16,7 @@ register_images(
   fine_alignment = c("none", "b-spline"),
   max_keypoints = 20000,
   input_size = 2048,
+  bspline_size = 2048,
   level = NULL,
   model_path = NULL,
   device = "cpu",
@@ -77,6 +78,11 @@ register_images(
 - verbose:
 
   verbose
+
+- B-spline:
+
+  only: the size, in pixels of their longer side, of the images the
+  B-spline transformation is fitted on (default 2048).
 
 ## Value
 
