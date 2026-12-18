@@ -30,17 +30,18 @@ LinkingTo:
     Rcpp,
     torch
 Imports: 
-    methods,
     EBImage,
+    hfhub,
+    methods,
     Rcpp,
-    torch,
-    hfhub
+    torch
 Suggests:
-    png,
+    BiocFileCache,
     ijtiff,
     ImageArray,
-    Rcppz5,
     knitr,
+    png,
+    Rcppz5,
     rmarkdown,
     SimpleITK,
     SimpleITK.foyer,
