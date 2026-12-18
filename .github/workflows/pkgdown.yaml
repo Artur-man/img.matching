@@ -45,6 +45,7 @@ jobs:
       - name: Install Rcppz5
         shell: Rscript {0}
         run: |
+          install.packages("Rcpp")
           install.packages("Rcppz5", repos = "https://bimsbbioinfo.r-universe.dev", type = "source")
 
       - uses: r-lib/actions/setup-r-dependencies@v2
