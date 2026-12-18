@@ -39,6 +39,7 @@ Suggests:
     png,
     ijtiff,
     ImageArray,
+    Rcppz5,
     knitr,
     rmarkdown,
     SimpleITK,
@@ -48,12 +49,13 @@ biocViews:
 URL: https://github.com/BiocFM/img.matching, https://biocfm.github.io/img.matching/
 BugReports: https://github.com/BiocFM/img.matching/issues
 VignetteBuilder: knitr
-Additional_repositories: https://simpleitk.r-universe.dev
+Additional_repositories: https://simpleitk.r-universe.dev,
+    https://bimsbbioinfo.r-universe.dev
 Config/roxygen2/version: 8.1.2
 Collate: 
     'AllGenerics.R'
     'RcppExports.R'
-    'as_gray.R'
+    'as_image_data.R'
     'fine_alignment.R'
     'imagearray.R'
     'img.matching-package.R'

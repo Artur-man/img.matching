@@ -28,16 +28,25 @@ sitk_to_matrix <- function(img) {
   SimpleITK::as.array(img)
 }
 
+# The gray image Elastix registers, made in SimpleITK from an (x, y) or
+# (x, y, channels) array (EBImage's layout). SimpleITK has no colour to gray
+# filter: each channel becomes an image, and SimpleITK's image arithmetic sums
+# the luminance, 0.299 R + 0.587 G + 0.114 B, the weights OpenCV uses for the
+# coarse step. Gray + alpha images give their first channel.
+#' @noRd
+.sitk_gray <- function(x) {
+  if (length(dim(x)) == 2L) dim(x) <- c(dim(x), 1L)
+  channel <- function(i) SimpleITK::Cast(SimpleITK::as.image(x[, , i]), "sitkFloat32")
+  if (dim(x)[3] <= 2L) return(channel(1))
+  0.299 * channel(1) + 0.587 * channel(2) + 0.114 * channel(3)
+}
+
+# 'moving' and 'fixed' are EBImage Images (or their data), with any channels.
 #' @noRd
 .bspline_alignment <- function(moving, fixed, verbose = FALSE) {
 
   # check SimpleITK
   .check_simpleitk()
-
-  # Elastix needs single-channel 2-d images
-  if (length(dim(moving)) != 2L || length(dim(fixed)) != 2L) {
-    stop("B-spline alignment needs single-channel (2-d) images.", call. = FALSE)
-  }
 
   # fine: Elastix writes its files to an output directory, so give it a fresh one
   outdir <- tempfile("img_matching_elastix_")
@@ -47,8 +56,8 @@ sitk_to_matrix <- function(img) {
   elx$SetOutputDirectory(outdir)
   if(!verbose)
     elx$LogToConsoleOff()
-  elx$SetFixedImage(matrix_to_sitk(fixed))
-  elx$SetMovingImage(matrix_to_sitk(moving))
+  elx$SetFixedImage(.sitk_gray(EBImage::imageData(fixed)))
+  elx$SetMovingImage(.sitk_gray(EBImage::imageData(moving)))
   elx$SetParameterMap(elx$ReadParameterFile(
     system.file("extdata", "bspline_map.txt", package = "img.matching", mustWork = TRUE)
   ))
