@@ -43,10 +43,16 @@ test_that("the coarse warp works in (x = column, y = row) coordinates", {
 img <- nuclei_image()[1:360, 1:240]
 ref <- EBImage::rotate(img, angle = 30, bg.col = 0)
 
-test_that("b-spline needs single-channel images", {
+test_that("the B-spline step converts images to gray in SimpleITK, as OpenCV does", {
   skip_if_no_simpleitk()
-  rgb <- EBImage::Image(array(0, dim = c(16, 16, 3)), colormode = "Color")
-  expect_error(.bspline_alignment(rgb, rgb), "single-channel")
+  # [x, y, channel]: one pixel each of red, green, blue and alpha (ignored)
+  a <- array(0, dim = c(12, 10, 4))
+  a[cbind(5:8, 2, 1:4)] <- 1
+  g <- SimpleITK::as.array(.sitk_gray(a))
+  expect_equal(dim(g), c(12, 10))
+  expect_equal(g[5:8, 2], c(0.299, 0.587, 0.114, 0), tolerance = 1e-6)
+  expect_equal(SimpleITK::as.array(.sitk_gray(a[, , 1:2])), a[, , 1])   # gray + alpha
+  expect_equal(SimpleITK::as.array(.sitk_gray(a[, , 1])), a[, , 1])
 })
 
 # Mean absolute difference to the fixed image after the coarse warp and after the
@@ -55,7 +61,7 @@ test_that("b-spline needs single-channel images", {
 # differences in the coarse warp).
 alignment_errors <- function(reg) {
   mad <- function(a, b) mean(abs(EBImage::imageData(a) - EBImage::imageData(b)))
-  coarse <- .coarse_warp(as_gray(img), reg$transformation, dim_out = rev(dim(ref)))
+  coarse <- .coarse_warp(as_pixels(img), reg$transformation, dim_out = rev(dim(ref)))
   aligned <- bspline(coarse, reg$bspline_transformation, verbose = FALSE)
   expect_equal(dim(aligned), dim(ref))
   c(coarse = mad(coarse, ref), aligned = mad(aligned, ref))
@@ -75,6 +81,19 @@ test_that("B-spline alignment of (height x width) matrices aligns like Images do
   skip_if_no_simpleitk()
   reg <- register_images(moving = t(EBImage::imageData(img)),
                          fixed = t(EBImage::imageData(ref)), detector = "sift",
+                         fine_alignment = "b-spline")
+  expect_equal(rotation_degrees(reg$transformation), 30, tolerance = 0.03)
+  expect_lt(alignment_errors(reg)[["aligned"]], 0.005)
+})
+
+test_that("B-spline alignment of colour images", {
+  skip_if_no_simpleitk()
+  # gray content in all three channels: its luminance is the gray image itself
+  colour <- function(x) {
+    d <- EBImage::imageData(x)
+    EBImage::Image(array(c(d, d, d), c(dim(d), 3)), colormode = "Color")
+  }
+  reg <- register_images(moving = colour(img), fixed = colour(ref), detector = "sift",
                          fine_alignment = "b-spline")
   expect_equal(rotation_degrees(reg$transformation), 30, tolerance = 0.03)
   expect_lt(alignment_errors(reg)[["aligned"]], 0.005)

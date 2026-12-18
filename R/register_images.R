@@ -44,6 +44,13 @@
 #' RoMa the one whose longer side is closest, on a log scale, to the size the
 #' detector shrinks images to (`input_size` for SuperPoint, 864 pixels for RoMa).
 #'
+#' If the 'Rcppz5' package was installed before img.matching (it is used when
+#' img.matching is built), a level stored in a local zarr store (e.g. written by
+#' `ImageArray::writeImageArray(format = "zarr")`) is read in C++ rather than in
+#' R. Levels with delayed operations on top (e.g. after
+#' `ImageArray::crop()`), in memory or in HDF5 are read in R. Set
+#' `options(img.matching.rcppz5 = FALSE)` to read zarr levels in R as well.
+#'
 #' @importFrom hfhub hub_download
 #'
 #' @return A list with the transformations
@@ -94,9 +101,13 @@ register_images <- function(moving, fixed,
     .check_simpleitk()
   }
 
-  # convert to grayscale ('level' is used by ImageArray inputs, ignored by others)
-  imgm <- as_gray(moving, level = level[["moving"]])
-  imgf <- as_gray(fixed, level = level[["fixed"]])
+  # the pixels ('level' is used by ImageArray inputs, ignored by others); they
+  # are never converted to gray in R. registerimages_cpp() converts them with
+  # OpenCV, and reads levels of zarr-backed ImageArray inputs itself, unless the
+  # B-spline step needs the pixels in R (it converts them with SimpleITK).
+  in_r <- fine_alignment == "b-spline"
+  imgm <- as_pixels(moving, level = level[["moving"]], in_r = in_r)
+  imgf <- as_pixels(fixed, level = level[["fixed"]], in_r = in_r)
 
   # show method
   show_result <- function(name, res) {
@@ -157,13 +168,16 @@ register_images <- function(moving, fixed,
   show_result(c(sift = "SIFT", superpoint = "SuperPoint", roma = "RoMa")[[detector]], res)
 
   if (fine_alignment == "b-spline") {
-    coarse <- EBImage::affine(x = EBImage::Image(t(imgm)),
+    # the moving image, all its channels, warped by the coarse transformation
+    # onto the fixed one; (height x width [x channels]) pixels to EBImage Images
+    as_image <- function(p) EBImage::Image(if (length(dim(p)) == 3L) aperm(p, c(2, 1, 3)) else t(p))
+    coarse <- EBImage::affine(x = as_image(imgm),
                               m = t(res$transformation),
-                              output.dim = rev(dim(imgf)), filter = "bilinear")
+                              output.dim = rev(dim(imgf)[1:2]), filter = "bilinear")
 
     message("Running B-spline fine alignment with SimpleITK (Elastix) ...")
     bspline_transformation <- .bspline_alignment(moving = coarse,
-                                                 fixed = EBImage::Image(t(imgf)),
+                                                 fixed = as_image(imgf),
                                                  verbose = verbose)
     res$bspline_transformation <- bspline_transformation$transformation
   }
