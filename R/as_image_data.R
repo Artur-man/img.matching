@@ -1,10 +1,6 @@
 #' @include AllGenerics.R
 NULL
 
-# Nothing is converted to gray in R: the pixels go to C++ as they are, and
-# toGray() in pipeline.cpp converts them (cv::cvtColor); for the B-spline step,
-# .sitk_gray() converts them in SimpleITK.
-
 #' @noRd
 .check_channel <- function(channel) {
   if (!is.numeric(channel) || length(channel) != 1L || is.na(channel) ||
@@ -15,10 +11,10 @@ NULL
 }
 
 # A matrix is taken to be (height x width) already.
-setMethod("as_pixels", "matrix", function(x, ...) x)
+setMethod(".as_image_data", "matrix", function(x, ...) x)
 
 #' @importFrom EBImage imageData colorMode
-setMethod("as_pixels", "Image", function(x, channel = 1, ...) {
+setMethod(".as_image_data", "Image", function(x, channel = 1, ...) {
   .check_channel(channel)
   d <- EBImage::imageData(x)
   nd <- length(dim(d))
@@ -35,7 +31,7 @@ setMethod("as_pixels", "Image", function(x, channel = 1, ...) {
   t(d[, , channel])
 })
 
-setMethod("as_pixels", "character", function(x, channel = 1, ...) {
+setMethod(".as_image_data", "character", function(x, channel = 1, ...) {
   .check_channel(channel)
   if (!file.exists(x)) stop("File not found: ", x, call. = FALSE)
   ext <- tolower(x)
@@ -50,11 +46,7 @@ setMethod("as_pixels", "character", function(x, channel = 1, ...) {
   }
 })
 
-# 'ImageArray' is only suggested: naming the class with its package defines the
-# method without the class being available (no "no definition for class" note).
-# Only the given level is read: by the C++ code, with Rcppz5, when it is in a
-# local zarr store (see .zarr_level()) and 'in_r' is FALSE, otherwise here.
-setMethod("as_pixels", methods::className("ImageArray", "ImageArray"),
+setMethod(".as_image_data", methods::className("ImageArray", "ImageArray"),
           function(x, level = 1, in_r = FALSE, ...) {
   .check_imagearray()
   if (!is.numeric(level) || length(level) != 1L || is.na(level) || level < 1 ||

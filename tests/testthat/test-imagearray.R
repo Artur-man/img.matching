@@ -41,26 +41,26 @@ inlier_residual <- function(reg) {
 
 test_that("a level of an ImageArray has the pixels of the image itself", {
   p <- pyramid(img)
-  expect_equal(as_pixels(p), as_pixels(img))                  # level 1 by default
-  expect_equal(dim(as_pixels(p, level = 2)), c(120, 180))     # (height x width)
+  expect_equal(.as_image_data(p), .as_image_data(img))                  # level 1 by default
+  expect_equal(dim(.as_image_data(p, level = 2)), c(120, 180))     # (height x width)
   for (bad in list(0, 4, 1.5, 1:2, NA, "1")) {
-    expect_error(as_pixels(p, level = bad), "whole number from 1 to 3")
+    expect_error(.as_image_data(p, level = bad), "whole number from 1 to 3")
   }
 
   d <- EBImage::imageData(img)
   color <- EBImage::Image(array(c(d, d^2, 1 - d), dim = c(dim(d), 3)), colormode = "Color")
-  expect_equal(as_pixels(pyramid(color), level = 1), as_pixels(color))
+  expect_equal(.as_image_data(pyramid(color), level = 1), .as_image_data(color))
 })
 
 test_that("planes and channels that cannot be told apart must be selected first", {
   planes <- ImageArray::ImageArray(array(runif(64 * 48 * 2), c(64, 48, 2)),
                                    axes = c("x", "y", "z"), n.levels = 1)
-  expect_error(as_pixels(planes, level = 1), "single plane along the z axis")
+  expect_error(.as_image_data(planes, level = 1), "single plane along the z axis")
 
   channels <- pyramid(EBImage::Image(array(runif(64 * 48 * 5), c(64, 48, 5))), n.levels = 1)
-  expect_error(as_pixels(channels, level = 1), "has 5 channels")
+  expect_error(.as_image_data(channels, level = 1), "has 5 channels")
   one <- ImageArray::crop(channels, index = list(c = 2))
-  expect_equal(drop(as_pixels(one, level = 1)),
+  expect_equal(drop(.as_image_data(one, level = 1)),
                t(ImageArray::realize(channels, level = 1)[, , 2]))
 })
 

@@ -1,6 +1,5 @@
 .roma_input_size <- 864L
 
-# whether the note that img.matching was built without Rcppz5 has been shown
 .zarr_note <- new.env(parent = emptyenv())
 
 #' @noRd

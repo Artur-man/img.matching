@@ -101,13 +101,10 @@ register_images <- function(moving, fixed,
     .check_simpleitk()
   }
 
-  # the pixels ('level' is used by ImageArray inputs, ignored by others); they
-  # are never converted to gray in R. registerimages_cpp() converts them with
-  # OpenCV, and reads levels of zarr-backed ImageArray inputs itself, unless the
-  # B-spline step needs the pixels in R (it converts them with SimpleITK).
+  # parse image data
   in_r <- fine_alignment == "b-spline"
-  imgm <- as_pixels(moving, level = level[["moving"]], in_r = in_r)
-  imgf <- as_pixels(fixed, level = level[["fixed"]], in_r = in_r)
+  imgm <- .as_image_data(moving, level = level[["moving"]], in_r = in_r)
+  imgf <- .as_image_data(fixed, level = level[["fixed"]], in_r = in_r)
 
   # show method
   show_result <- function(name, res) {

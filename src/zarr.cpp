@@ -1,11 +1,3 @@
-// Levels of zarr-backed ImageArray inputs, read in C++ through the plain-C
-// interface of Rcppz5 (<Rcppz5/c_api.h>) instead of being realized in R.
-//
-// Rcppz5 is only suggested, so it is not in LinkingTo: if it is installed when
-// img.matching is built, configure (Makevars.win on Windows) adds its include
-// directory and __has_include finds the header. Without it this file compiles
-// to a stub, and R reads zarr levels itself (see .zarr_level()).
-
 #include "zarr.h"
 #include <Rcpp.h>
 
@@ -24,8 +16,6 @@
 cv::Mat readZarrLevel(const std::string& path, const std::vector<std::string>& axes,
                       const std::string& name)
 {
-    // R_GetCCallable() needs the Rcppz5 namespace to be loaded: namespace_env()
-    // loads it, and turns a missing Rcppz5 into a C++ exception, not an R error
     Rcpp::Environment::namespace_env("Rcppz5");
     const Rcppz5_api* api = Rcppz5_load_api();
     if (api == nullptr) {
@@ -97,7 +87,6 @@ cv::Mat readZarrLevel(const std::string&, const std::vector<std::string>&,
 
 #endif
 
-// Whether img.matching was built with Rcppz5, i.e. can read zarr levels in C++.
 // [[Rcpp::export]]
 bool rcppz5_built_cpp()
 {

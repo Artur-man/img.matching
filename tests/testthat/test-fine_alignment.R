@@ -61,7 +61,7 @@ test_that("the B-spline step converts images to gray in SimpleITK, as OpenCV doe
 # differences in the coarse warp).
 alignment_errors <- function(reg) {
   mad <- function(a, b) mean(abs(EBImage::imageData(a) - EBImage::imageData(b)))
-  coarse <- .coarse_warp(as_pixels(img), reg$transformation, dim_out = rev(dim(ref)))
+  coarse <- .coarse_warp(.as_image_data(img), reg$transformation, dim_out = rev(dim(ref)))
   aligned <- bspline(coarse, reg$bspline_transformation, verbose = FALSE)
   expect_equal(dim(aligned), dim(ref))
   c(coarse = mad(coarse, ref), aligned = mad(aligned, ref))

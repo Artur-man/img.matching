@@ -40,14 +40,14 @@ test_that("zarr levels read in C++ are the images read in R", {
   for (name in names(images)) {
     z <- zarr_pyramid(images[[name]][[1]], axes = images[[name]][[2]])
     for (level in 1:2) {
-      in_cpp <- as_pixels(z, level = level)
+      in_cpp <- .as_image_data(z, level = level)
       expect_type(in_cpp, "list")
       expect_identical(sift_keypoints(in_cpp),
-                       sift_keypoints(as_pixels(z, level = level, in_r = TRUE)), label = name)
+                       sift_keypoints(.as_image_data(z, level = level, in_r = TRUE)), label = name)
     }
   }
-  expect_identical(sift_keypoints(as_pixels(zarr_pyramid(img), level = 1)),
-                   sift_keypoints(as_pixels(img)))
+  expect_identical(sift_keypoints(.as_image_data(zarr_pyramid(img), level = 1)),
+                   sift_keypoints(.as_image_data(img)))
 })
 
 test_that("levels with delayed operations, in memory or with the option off are read in R", {
@@ -64,7 +64,7 @@ test_that("levels with delayed operations, in memory or with the option off are 
                        n.levels = 1)
   one <- ImageArray::crop(five, index = list(c = 2))
   expect_null(.zarr_level(one, 1))
-  expect_equal(drop(as_pixels(one, level = 1)), t(ImageArray::realize(five, level = 1)[, , 2]))
+  expect_equal(drop(.as_image_data(one, level = 1)), t(ImageArray::realize(five, level = 1)[, , 2]))
 })
 
 test_that("without Rcppz5 at build time, zarr levels are read in R, with a note", {
@@ -75,22 +75,22 @@ test_that("without Rcppz5 at build time, zarr levels are read in R, with a note"
   .zarr_note$shown <- NULL
   expect_message(expect_null(.zarr_level(z, 1)), "Reinstall img.matching")
   expect_silent(expect_null(.zarr_level(z, 1)))              # only once a session
-  expect_identical(as_pixels(z, level = 1), as_pixels(img))
+  expect_identical(.as_image_data(z, level = 1), .as_image_data(img))
 })
 
 test_that("zarr levels are checked before they are read", {
   five <- zarr_pyramid(array(runif(64 * 48 * 5), c(64, 48, 5)), axes = c("x", "y", "c"),
                        n.levels = 1)
-  expect_error(as_pixels(five, level = 1), "has 5 channels")
+  expect_error(.as_image_data(five, level = 1), "has 5 channels")
   planes <- zarr_pyramid(array(runif(64 * 48 * 2), c(64, 48, 2)), axes = c("x", "y", "z"),
                          n.levels = 1)
-  expect_error(as_pixels(planes, level = 1), "single plane along the z axis")
+  expect_error(.as_image_data(planes, level = 1), "single plane along the z axis")
 
   m <- matrix(runif(64 * 48), 64, 48)
   missing <- list(path = tempfile(), axes = c("x", "y"))
   expect_error(registerimages_cpp(missing, m, list()), "cannot open the zarr array")
   m[5, 5] <- NaN
-  nan <- as_pixels(zarr_pyramid(m, axes = c("x", "y"), n.levels = 1), level = 1)
+  nan <- .as_image_data(zarr_pyramid(m, axes = c("x", "y"), n.levels = 1), level = 1)
   expect_error(registerimages_cpp(nan, nan, list()), "contains NA, NaN or Inf")
 })
 
@@ -99,9 +99,9 @@ test_that("zarr-backed ImageArrays are registered as their in-memory copies", {
   moving <- zarr_pyramid(img)
   fixed <- zarr_pyramid(ref)
   # handed to C++ to read, unless asked for in R (for the B-spline step)
-  expect_equal(as_pixels(moving, level = 2L), .zarr_level(moving, 2L))
-  expect_type(as_pixels(moving, level = 2L), "list")
-  expect_true(is.matrix(as_pixels(moving, level = 2L, in_r = TRUE)))
+  expect_equal(.as_image_data(moving, level = 2L), .zarr_level(moving, 2L))
+  expect_type(.as_image_data(moving, level = 2L), "list")
+  expect_true(is.matrix(.as_image_data(moving, level = 2L, in_r = TRUE)))
 
   for (level in list(1L, c(2L, 1L))) {
     reg <- register_quietly(moving, fixed, detector = "sift", level = level)
